@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>골든벨 LIVE</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script defer src="config.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><a href="./" class="brand"><span class="bell">♢</span><span>골든벨 <em>LIVE</em></span></a><span id="connection" class="connection">대기 중</span></header>
+<main id="app" aria-live="polite"></main>
+<div id="notice" role="status"></div>
+<template id="landing">
+ <section class="welcome"><div class="hero"><span class="eyebrow">GOLDEN BELL LIVE</span><h1>우리 교실의<br><em>골든벨</em>이 울립니다.</h1><p>기존 PPT는 그대로, 퀴즈는 실시간으로.</p><div class="gold-line"></div></div>
+ <div class="join-panels"><article><h2>교사</h2><p>새 실시간 퀴즈 방을 만들고 별을 지급하세요.</p><button id="create" class="gold">새 방 만들기</button><button id="resume" hidden>기존 교사 방 이어하기</button></article>
+ <article><h2>학생</h2><form id="join"><label>방 번호<input id="room" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6자리 방 번호" required></label><label>이름 대신 별명 또는 학급 번호<input id="name" maxlength="24" placeholder="예: 5번" required></label><button class="gold">입장하기</button></form></article></div>
+ <p class="privacy">방과 답안 데이터는 생성 후 최대 7일 동안 저장됩니다. 실제 학생 이름 대신 별명이나 번호를 사용해 주세요.</p></section>
+</template>
+<template id="teacher">
+ <section class="toolbar"><div><small>QUIZ ROOM</small><h2 id="roomCode"></h2></div><div class="tools"><span id="count" class="chip">0명 참여</span><button id="invite">QR / 링크</button><button id="export">결과 저장</button><button id="finish">수업 종료</button></div></section>
+ <section class="teacher-grid"><div class="presentation panel"><div class="paneltop"><h3>PPT 수업 화면</h3><div class="tools"><button id="share">PPT 창 미리보기</button><label class="filebtn">PDF 열기<input type="file" accept="application/pdf" id="pdf"></label></div></div><div id="stage" class="stage"><div><div class="bigbell">♢</div><h2>파워포인트를 그대로 사용하세요</h2><p>교실 전자칠판에서는 기존 PPT를 실행하고,<br>여기에서 실시간 퀴즈를 진행합니다.</p></div></div><div class="controls"><div class="paneltop"><h3>즉석 응답 유형</h3><span id="roundLabel" class="chip">문제 대기</span></div><div class="mode-grid" id="modes"></div><button class="danger" id="close">답안 접수 마감</button><small>응답 유형을 누르는 즉시 새 문제가 시작됩니다.</small></div></div>
+ <aside class="answers panel"><div class="paneltop"><h3>실시간 답안</h3><strong id="subCount">0 / 0</strong></div><div class="progress"><i id="bar"></i></div><div class="tools filters"><label>같은 답 일괄 지급<select id="group"></select></label><button class="gold" id="awardGroup">★ 지급</button></div><div id="players" class="players"></div><div class="bottom"><button id="delete" class="danger">방 데이터 삭제</button><small id="expires"></small></div></aside></section>
+ <dialog id="inviteDialog"><h2>학생 입장</h2><div class="invite-code" id="inviteCode"></div><div id="qr"></div><p id="inviteLink"></p><div class="tools"><button id="copy" class="gold">입장 링크 복사</button><button id="dismiss">닫기</button></div></dialog>
+</template>
+<template id="student">
+ <section class="student-screen"><div class="student-head"><div><small>GOLDEN BELL</small><h2 id="studentName"></h2></div><div class="score">★ <b id="score">0</b></div></div><div class="student-card"><div class="eyebrow" id="studentRound">대기 중</div><h1 id="prompt">선생님을 기다려 주세요</h1><div id="options" class="student-options"></div><button id="submit" class="gold" disabled>정답 제출하기</button><p id="studentStatus"></p></div><button id="leave" class="ghost">나가기</button></section>
+</template>
+</body>
+</html>

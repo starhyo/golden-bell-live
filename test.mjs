@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {createRoom,join,nextRound,submit,award,snapshot,expired,TTL} from "./room.mjs";
+const r=createRoom("host",1000);
+for(let i=0;i<30;i++)join(r,String(i),"학생"+i);
+nextRound(r,"four");
+for(let i=0;i<30;i++)submit(r,String(i),1,String(i%4+1));
+assert.equal(Object.keys(r.answers).length,30);
+award(r,Object.keys(r.answers).filter(id=>r.answers[id]==="2"));
+award(r,Object.keys(r.answers).filter(id=>r.answers[id]==="2"));
+assert.equal(r.players["1"].score,1);
+assert.equal(r.players["0"].score,0);
+submit(r,"0",1,"3");assert.equal(r.answers["0"],"1");
+assert.equal(snapshot(r,"student","1").players,undefined);
+nextRound(r,"ox");assert.throws(()=>submit(r,"1",1,"O"));
+submit(r,"1",2,"O");assert.equal(snapshot(r,"student","1").answer,"O");
+assert.equal(expired(r,1000+TTL-1),false);assert.equal(expired(r,1000+TTL),true);
+console.log("PASS: 30 participants, duplicate protection, score, stale answer, privacy, expiry");
