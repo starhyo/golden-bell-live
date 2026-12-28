@@ -1,0 +1,49 @@
+name: Live 30-student test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/live-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulate 30 simultaneous students on the live Worker
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {randomBytes,randomInt} from 'node:crypto';
+          const base='https://golden-bell-live.pcsdbsgy.workers.dev';
+          const token=()=>randomBytes(24).toString('hex');
+          const secret=token(), code=String(randomInt(100000,1000000));
+          const url=base+'/room/'+code;
+          const sockets=[];
+          let host;
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function until(p,label){const start=Date.now();while(!p()){if(Date.now()-start>20000)throw Error('Timeout: '+label);await sleep(20)}return Date.now()-start}
+          function connect(role,t,name){const ws=new WebSocket(url.replace('https:','wss:')+'/socket');const c={ws,state:null,error:null,send:m=>ws.send(JSON.stringify(m))};sockets.push(c);ws.addEventListener('open',()=>c.send({type:'auth',role,token:t,name}));ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.type==='state')c.state=m.state;if(m.type==='error')c.error=m.message});return c}
+          try {
+            const created=await fetch(url+'/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret})});assert.equal(created.status,201);const {expires}=await created.json();assert.ok(Math.abs(expires-Date.now()-7*86400000)<30000);console.log('7-day expiration set');
+            host=connect('teacher',secret,'');await until(()=>host.state,'teacher connection');
+            const start=Date.now();const students=Array.from({length:30},(_,i)=>connect('student',token(),'Synthetic-'+(i+1)));
+            await until(()=>students.every(s=>s.state)&&host.state.count===30,'30 concurrent connections');console.log('30 concurrent students connected in '+(Date.now()-start)+' ms');
+            for(let round=1;round<=5;round++){
+              host.send({type:'start',mode:'four'});await until(()=>students.every(s=>s.state.round===round&&s.state.open),'round '+round+' broadcast');
+              const sent=Date.now();students.forEach((s,i)=>s.send({type:'submit',round,answer:String(i%4+1)}));
+              await until(()=>host.state.round===round&&host.state.submitted===30&&students.every(s=>s.state.answer),'30 simultaneous answers');console.log('Round '+round+': all 30 answers confirmed in '+(Date.now()-sent)+' ms');
+              host.send({type:'award',ids:host.state.players.map(p=>p.id)});await until(()=>students.every(s=>s.state.me.score===round),'30 star updates');
+              assert.ok(students.every(s=>!s.state.players&&!s.error));
+            }
+            console.log('PASS: 150 answers, 150 star awards, privacy and concurrent connectivity');
+          } finally {
+            if(host?.ws.readyState===WebSocket.OPEN){host.send({type:'delete'});await sleep(500)}
+            sockets.forEach(c=>c.ws.close());
+          }
+          JS
